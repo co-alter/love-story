@@ -28,6 +28,16 @@ type Wish = {
 };
 
 const MOODS = ["💕", "😍", "🥰", "😘", "🌷", "🎂", "🎁", "✈️", "🍿", "🌊", "🌙", "⭐"];
+const DATE_COLORS = [
+  { bg: "#fce4ec", text: "#e06b96" },
+  { bg: "#fde8ef", text: "#d16b90" },
+  { bg: "#f9d3e0", text: "#c95d82" },
+  { bg: "#fce0eb", text: "#d9789c" },
+  { bg: "#f8d0db", text: "#db5c8a" },
+  { bg: "#fde4f0", text: "#cd4d7a" },
+  { bg: "#fce8f0", text: "#d67193" },
+  { bg: "#f9dae5", text: "#cc6689" },
+];
 
 function daysBetween(from: string) {
   const start = new Date(from + "T00:00:00");
@@ -106,7 +116,6 @@ export default function LoveApp() {
   }, [days]);
 
   async function deleteMemory(id: number) {
-    if (!confirm("确定要删除这段回忆吗？")) return;
     await fetch(`/api/memories/${id}`, { method: "DELETE" });
     setMemories((prev) => prev.filter((x) => x.id !== id));
   }
@@ -257,7 +266,14 @@ export default function LoveApp() {
                       idx % 2 === 0 ? "sm:pr-12" : "sm:pl-12"
                     }`}
                   >
-                    <div className="group rounded-3xl border border-white/70 bg-white/80 p-5 shadow-[0_12px_30px_rgba(224,107,150,0.12)] backdrop-blur transition hover:shadow-[0_16px_40px_rgba(224,107,150,0.22)]">
+                    <div
+                      className="group cursor-pointer rounded-3xl border border-white/70 bg-white/80 p-5 shadow-[0_12px_30px_rgba(224,107,150,0.12)] backdrop-blur transition hover:shadow-[0_16px_40px_rgba(224,107,150,0.22)]"
+                      onDoubleClick={() => {
+                        setEditingMemory(m);
+                        setShowMemoryForm(true);
+                      }}
+                      title="双击编辑"
+                    >
                       {m.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -266,8 +282,14 @@ export default function LoveApp() {
                           className="mb-3 h-44 w-full rounded-2xl object-cover"
                         />
                       ) : null}
-                      <div className="flex items-center gap-2 text-xs text-[#e06b96]">
-                        <span className="rounded-full bg-[#fce4ec] px-2.5 py-1">
+                      <div className="flex items-center gap-2 text-xs">
+                        <span
+                          className="rounded-full px-2.5 py-1"
+                          style={{
+                            backgroundColor: DATE_COLORS[idx % DATE_COLORS.length].bg,
+                            color: DATE_COLORS[idx % DATE_COLORS.length].text,
+                          }}
+                        >
                           {formatDate(m.memoryDate)}
                         </span>
                         {m.location && (
@@ -282,23 +304,6 @@ export default function LoveApp() {
                           {m.content}
                         </p>
                       )}
-                      <div className="mt-3 flex gap-3 text-xs transition sm:opacity-0 sm:group-hover:opacity-100">
-                        <button
-                          onClick={() => {
-                            setEditingMemory(m);
-                            setShowMemoryForm(true);
-                          }}
-                          className="text-[#c07f93] hover:underline"
-                        >
-                          编辑
-                        </button>
-                        <button
-                          onClick={() => deleteMemory(m.id)}
-                          className="text-[#d98aa3] hover:underline"
-                        >
-                          删除
-                        </button>
-                      </div>
                     </div>
                   </div>
                 </li>
@@ -329,9 +334,10 @@ export default function LoveApp() {
               />
               <button
                 onClick={addWish}
-                className="rounded-full bg-[#e06b96] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#d1568a] active:scale-95"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#e06b96] text-white transition hover:bg-[#d1568a] active:scale-95"
+                title="添加"
               >
-                添加
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               </button>
             </div>
 
@@ -367,9 +373,10 @@ export default function LoveApp() {
                   </span>
                   <button
                     onClick={() => deleteWish(w.id)}
-                    className="text-xs text-[#d98aa3] transition sm:opacity-0 sm:group-hover:opacity-100 hover:underline"
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[#d98aa3] transition hover:bg-[#fce4ec] hover:text-[#e06b96] sm:opacity-0 sm:group-hover:opacity-100"
+                    title="删除"
                   >
-                    删除
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                   </button>
                 </li>
               ))}
@@ -401,6 +408,7 @@ export default function LoveApp() {
             setShowMemoryForm(false);
             loadAll();
           }}
+          onDelete={deleteMemory}
         />
       )}
     </div>
@@ -478,10 +486,12 @@ function MemoryModal({
   memory,
   onClose,
   onSaved,
+  onDelete,
 }: {
   memory: Memory | null;
   onClose: () => void;
   onSaved: () => void;
+  onDelete?: (id: number) => void;
 }) {
   const [form, setForm] = useState({
     title: memory?.title ?? "",
@@ -630,7 +640,19 @@ function MemoryModal({
         </Field>
         {error && <p className="text-sm text-[#e06b96]">{error}</p>}
       </div>
-      <ModalActions onClose={onClose} onSave={save} saving={saving} />
+      <ModalActions
+        onClose={onClose}
+        onSave={save}
+        saving={saving}
+        onDelete={
+          memory && onDelete
+            ? () => {
+                onDelete(memory.id);
+                onClose();
+              }
+            : undefined
+        }
+      />
     </Modal>
   );
 }
@@ -697,13 +719,25 @@ function ModalActions({
   onClose,
   onSave,
   saving,
+  onDelete,
 }: {
   onClose: () => void;
   onSave: () => void;
   saving: boolean;
+  onDelete?: () => void;
 }) {
   return (
     <div className="mt-6 flex justify-end gap-3">
+      {onDelete && (
+        <button
+          onClick={() => {
+            if (confirm("确定要删除这段回忆吗？")) onDelete();
+          }}
+          className="rounded-full px-5 py-2.5 text-sm text-[#d98aa3] transition hover:bg-[#fce4ec]"
+        >
+          🗑️ 删除
+        </button>
+      )}
       <button
         onClick={onClose}
         className="rounded-full px-5 py-2.5 text-sm text-[#c07f93] transition hover:bg-[#fce4ec]"
