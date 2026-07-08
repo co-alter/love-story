@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+:root {
+  --blush: #fdf2f5;
+  --rose: #f7a8c4;
+  --rose-deep: #e06b96;
+  --plum: #7a4a5c;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 10% -5%, #ffe9f1 0%, transparent 55%),
+    radial-gradient(1000px 500px at 100% 0%, #fff1e8 0%, transparent 50%),
+    linear-gradient(180deg, #fff7fa 0%, #fdeff4 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+.font-serif-love {
+  font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+}
+
+/* 漂浮的爱心 */
+@keyframes floatUp {
+  0% {
+    transform: translateY(0) scale(0.8);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.7;
+  }
+  90% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateY(-110vh) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.heart-float {
+  position: fixed;
+  bottom: -40px;
+  z-index: 0;
+  pointer-events: none;
+  animation: floatUp linear infinite;
+  user-select: none;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeInUp 0.7s ease both;
+}
+
+@keyframes pulseHeart {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+.animate-pulse-heart {
+  animation: pulseHeart 1.6s ease-in-out infinite;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #f4b8cd;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-track {
+  background: #fdeff4;
+}
