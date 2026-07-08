@@ -21,4 +21,4 @@ jobs:
         run: |
           npm install -g @cloudbase/cli
           tcb login --apiKeyId "$TCB_SECRET_ID" --apiKey "$TCB_SECRET_KEY"
-          tcb cloudrun deploy --port 3000 --noConfirm
+          tcb cloudrun deploy -e love-story-d0g4s0llaa6053a40 -s love-story --port 3000 --force
