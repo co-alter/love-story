@@ -34,7 +34,7 @@ function daysBetween(from: string) {
   const now = new Date();
   now.setHours(0, 0, 0, 0);
   const diff = Math.floor((now.getTime() - start.getTime()) / 86400000);
-  return diff;
+  return diff + 1; // 包含当天
 }
 
 function formatDate(d: string) {
@@ -55,6 +55,23 @@ export default function LoveApp() {
   const [memories, setMemories] = useState<Memory[]>([]);
   const [wishes, setWishes] = useState<Wish[]>([]);
   const [loading, setLoading] = useState(true);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+
+  useEffect(() => {
+    const stored = localStorage.getItem("love_auth");
+    if (stored === "0810") {
+      setAuthenticated(true);
+    }
+    setAuthChecked(true);
+  }, []);
+
+  const handleAuth = useCallback((pass: string) => {
+    if (pass === "0810") {
+      localStorage.setItem("love_auth", "0810");
+      setAuthenticated(true);
+    }
+  }, []);
 
   const [showSettings, setShowSettings] = useState(false);
   const [showMemoryForm, setShowMemoryForm] = useState(false);
@@ -123,6 +140,18 @@ export default function LoveApp() {
     setNewWish("");
   }
 
+  if (!authChecked) {
+    return (
+      <div className="grid min-h-screen place-items-center">
+        <div className="animate-pulse-heart text-5xl">💗</div>
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return <PasswordGate onAuth={handleAuth} />;
+  }
+
   if (loading || !setting) {
     return (
       <div className="grid min-h-screen place-items-center">
@@ -144,11 +173,11 @@ export default function LoveApp() {
             OUR LOVE STORY
           </p>
           <h1 className="font-serif-love mt-4 text-4xl font-bold leading-tight text-[#7a4a5c] sm:text-6xl">
-            {setting.girlName}
+            {setting.boyName}
             <span className="mx-3 inline-block animate-pulse-heart text-[#f28cae]">
               ♡
             </span>
-            {setting.boyName}
+            {setting.girlName}
           </h1>
           <p className="font-serif-love mx-auto mt-5 max-w-xl text-base text-[#a86e81] sm:text-lg">
             “{setting.loveQuote}”
@@ -253,7 +282,7 @@ export default function LoveApp() {
                           {m.content}
                         </p>
                       )}
-                      <div className="mt-3 flex gap-3 text-xs opacity-0 transition group-hover:opacity-100">
+                      <div className="mt-3 flex gap-3 text-xs transition sm:opacity-0 sm:group-hover:opacity-100">
                         <button
                           onClick={() => {
                             setEditingMemory(m);
@@ -338,7 +367,7 @@ export default function LoveApp() {
                   </span>
                   <button
                     onClick={() => deleteWish(w.id)}
-                    className="text-xs text-[#d98aa3] opacity-0 transition group-hover:opacity-100 hover:underline"
+                    className="text-xs text-[#d98aa3] transition sm:opacity-0 sm:group-hover:opacity-100 hover:underline"
                   >
                     删除
                   </button>
@@ -349,7 +378,7 @@ export default function LoveApp() {
         </section>
 
         <footer className="pb-12 pt-6 text-center text-xs text-[#c3a4af]">
-          made with 💗 for {setting.girlName} & {setting.boyName}
+          made with 💗 for {setting.boyName} & {setting.girlName}
         </footer>
       </div>
 
@@ -464,6 +493,31 @@ function MemoryModal({
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [imagePreview, setImagePreview] = useState<string | null>(memory?.imageUrl || null);
+
+  function handleImageFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    // 限制 5MB
+    if (file.size > 5 * 1024 * 1024) {
+      setError("图片不能超过 5MB 哦～");
+      return;
+    }
+    // 显示预览
+    const previewUrl = URL.createObjectURL(file);
+    setImagePreview(previewUrl);
+    // 读取为 base64
+    const reader = new FileReader();
+    reader.onload = () => {
+      setForm((prev) => ({ ...prev, imageUrl: reader.result as string }));
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function removeImage() {
+    setImagePreview(null);
+    setForm((prev) => ({ ...prev, imageUrl: "" }));
+  }
 
   async function save() {
     if (!form.title.trim() || !form.memoryDate) {
@@ -535,13 +589,35 @@ function MemoryModal({
             ))}
           </div>
         </Field>
-        <Field label="图片链接（可选）">
-          <input
-            className="modal-input"
-            placeholder="https://..."
-            value={form.imageUrl}
-            onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-          />
+        <Field label="照片（可选）">
+          {imagePreview ? (
+            <div className="relative inline-block">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={imagePreview}
+                alt="预览"
+                className="h-32 w-auto rounded-xl object-cover"
+              />
+              <button
+                type="button"
+                onClick={removeImage}
+                className="absolute -top-2 -right-2 grid h-6 w-6 place-items-center rounded-full bg-[#e06b96] text-xs text-white shadow"
+              >
+                ✕
+              </button>
+            </div>
+          ) : (
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl border-2 border-dashed border-[#f0b8cd] bg-[#fff7fa] px-4 py-4 text-sm text-[#c07f93] transition hover:border-[#e06b96] hover:bg-white">
+              <span className="text-xl">📷</span>
+              <span>点击上传照片</span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleImageFile}
+                className="hidden"
+              />
+            </label>
+          )}
         </Field>
         <Field label="想说的话">
           <textarea
@@ -641,6 +717,72 @@ function ModalActions({
       >
         {saving ? "保存中..." : "保存 💾"}
       </button>
+    </div>
+  );
+}
+
+/* ============ 密码校验门 ============ */
+function PasswordGate({ onAuth }: { onAuth: (pass: string) => void }) {
+  const [input, setInput] = useState("");
+  const [shake, setShake] = useState(false);
+
+  function tryAuth() {
+    if (input === "0810") {
+      onAuth(input);
+    } else {
+      setShake(true);
+      setInput("");
+      setTimeout(() => setShake(false), 500);
+    }
+  }
+
+  return (
+    <div className="grid min-h-screen place-items-center bg-gradient-to-b from-[#fff7fa] to-[#fdeff4] p-6">
+      <div
+        className={`w-full max-w-sm animate-fade-up rounded-[2rem] border border-white/70 bg-white/80 p-8 shadow-[0_20px_50px_rgba(224,107,150,0.18)] backdrop-blur ${shake ? "animate-[shake_0.4s_ease]" : ""}`}
+      >
+        <div className="text-center">
+          <div className="mx-auto mb-4 text-5xl">💕</div>
+          <h2 className="font-serif-love mb-2 text-2xl font-bold text-[#7a4a5c]">
+            我们的恋爱纪念册
+          </h2>
+          <p className="mb-6 text-sm text-[#b5859a]">请输入密码进入</p>
+        </div>
+        <input
+          type="password"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && tryAuth()}
+          placeholder="输入密码"
+          className="modal-input mb-4 text-center text-lg tracking-[0.3em]"
+          autoFocus
+        />
+        <button
+          onClick={tryAuth}
+          className="w-full rounded-full bg-[#e06b96] py-3 text-sm font-medium text-white shadow-lg shadow-[#e06b96]/30 transition hover:bg-[#d1568a] active:scale-95"
+        >
+          进入 💗
+        </button>
+      </div>
+      <style>{`
+        @keyframes shake {
+          0%, 100% { transform: translateX(0); }
+          25% { transform: translateX(-8px); }
+          50% { transform: translateX(8px); }
+          75% { transform: translateX(-6px); }
+        }
+        .modal-input {
+          width: 100%;
+          border-radius: 0.9rem;
+          border: 1px solid #f0b8cd;
+          background: #fff7fa;
+          padding: 0.6rem 0.9rem;
+          font-size: 0.9rem;
+          color: #7a4a5c;
+          outline: none;
+        }
+        .modal-input:focus { border-color: #e06b96; background: #fff; }
+      `}</style>
     </div>
   );
 }
